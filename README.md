@@ -7,4 +7,3 @@ Seed 172. Training rows 0-1799, validation 1800-2399, test 2400-2999.
 For each evaluation batch the printed values are start row, event count, model captures at 90, ROC AUC, Brier, constant Brier, prior-only captures and mean score. Final subgroup rows show size, events, selected, captured for ages below 65 then 65+.
 The logistic generator deliberately favors the fitted model. Do not infer effectiveness of outreach.
 Reference: https://archive.ics.uci.edu/dataset/296/
-

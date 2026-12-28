@@ -1,0 +1,89 @@
+
+
+WEEK 1  |  Week1_Plan.docx
+
+This project asks whether a hospital team with 90 additional review slots per 600 discharges could identify more early returns by considering age and length of stay alongside previous admissions. A simple ranking by prior admissions provides the comparison at exactly the same workload.
+
+The simulation represents 3,000 adults with diabetes, each discharged alive after one inpatient stay. The prediction point is discharge. A positive outcome means a recorded inpatient return less than 30 days later. Planned and unplanned returns are combined, so the outcome cannot measure preventable admissions.
+
+The UCI Diabetes 130-US Hospitals collection [1] describes 101,766 encounters from 1999–2008. It provides a useful structure for visit history, length of stay and early return. Its age bands and historical setting limit direct comparison with the exact ages generated here.
+
+Strack and colleagues [2] examined HbA1c measurement and readmission in the context of primary diagnosis. Their work motivates a distinction between a test being ordered and its result. Both variables are omitted here because the simulator contains no laboratory workflow.
+
+The five-week plan budgets 160 analyst hours. Each week reserves four of its 32 hours for checking the deliverable and documenting revisions. A laptop running Python, NumPy and pandas is sufficient. A clinical reviewer and a data steward would review definitions before any local study.
+
+Generate a versioned CSV with seed 172 and preserve the original separately from derived files. Store the generation script with the data dictionary. For a local replication, obtain approval, restrict access by role, keep linkage keys with the hospital and publish only reviewed aggregates. Follow the approved deletion schedule.
+
+The deliverable is a reproducible comparison of two ways to allocate an illustrative review budget. Estimating avoided admissions, financial savings or clinical benefit would require separate evidence about the effect of the outreach itself.
+
+──────────────────────────────────────────
+
+WEEK 2  |  Week2_Cleaning.docx
+
+This report sets out how to prepare a discharge file for early readmission analysis. The working file contains one row for each of 3,000 simulated adults. The objective is to preserve valid variation while preventing duplicate encounters, missing outcomes and information recorded after discharge from distorting the analysis.
+
+The generated file contains five columns, zero missing cells and zero duplicate rows. Its identifiers run from 0 to 2,999. All 272 positive labels remain in the analysis. No values required correction. The following exception rules describe what to do if a later extract fails these checks.
+
+In a UCI-style extract, convert question marks and empty strings to missing values after trimming whitespace. Keep a documented “test not performed” category separate from a missing result. Map the early return category to one and later or absent recorded returns to zero only when follow-up is adequate.
+
+For missing numeric predictors, compare missingness by age group and source. Add a missingness flag and use the training median for isolated gaps. If an entire site lacks visit history, suspend scoring there and investigate the collection process. Median replacement would hide a systematic difference.
+
+The middle half of stays spans two to four days. The upper box plot fence is 4 + 1.5 × 2 = 7 days. Nine stays exceed that fence, including two lasting nine days. All satisfy the design limits. Removing them would discard valid examples of longer admissions.
+
+For logistic regression, subtract each training mean and divide by its training standard deviation. Drop constant columns before division. Keep the original counts for reporting and tree models. Encode nominal variables as separate indicators so that arbitrary category codes do not imply an order.
+
+Use pandas to parse fields, count nulls and identify repeated keys. NumPy provides the finite-value checks and column statistics. The simplified pseudocode below assumes that conflicting records have already been resolved and that each person appears once.
+
+──────────────────────────────────────────
+
+WEEK 3  |  Week3_EDA.docx
+
+Among 3,000 simulated discharges, 272 were followed by an inpatient return in fewer than 30 days. This gives an overall event rate of 9.07%. The remaining 2,728 observations dominate the sample, so a large number of correct negative predictions could hide poor detection of returns.
+
+The analysis treats age as years, previous inpatient visits and length of stay as counts, and early return as a binary outcome. The identifier serves only to track rows. The generated records contain no dates, so a calendar trend would have no defensible interpretation.
+
+Three days is the most frequent stay, accounting for 809 discharges. The distribution has a thin right tail. Only 52 admissions lasted seven days or longer, which is why the chart pools those durations. A separate rate for the two nine-day stays would be especially unstable.
+
+A box plot provides a second check on the tail. Nine observations fall above the seven-day upper fence. They remain eligible because an unusual value can still represent a valid admission. The histogram and quartiles together explain that decision.
+
+The zero, one and multiple prior admission groups recorded 73 of 1,268, 83 of 1,078 and 116 of 654 returns respectively. The last group has roughly 3.08 times the rate of the first. Yet 156 of the 272 returns occurred outside that group, limiting the reach of a single cutoff.
+
+Previous admissions have the strongest individual linear association with return. Their correlation with stay duration also suggests some overlap. The simulation deliberately uses prior visits to generate both duration and event probability, so this pattern reflects the generator design.
+
+Use pandas describe and groupby to reproduce the summaries. Divide each event count by its own group size. In Matplotlib, draw bars from zero and label each value. In Seaborn, use a heatmap centered at zero and a jittered strip plot of days against prior visits to reveal overlapping counts.
+
+The full cohort figures describe this simulation. The three predictors were fixed by design. In a new study, explore only development records before freezing the feature set and opening the test sample. Compare equal workloads before proposing any change to review procedures.
+
+──────────────────────────────────────────
+
+WEEK 4  |  Week4_Model.docx
+
+The prediction task is to rank adult discharges by the chance of a recorded inpatient return in fewer than 30 days. A hypothetical team can review 15% of discharges. The primary comparison counts how many returns fall inside each method’s first 90 places in a batch of 600.
+
+Use age, prior inpatient visits during the preceding year and completed days in hospital. Standardize the three inputs using the first 1,800 rows. Include an intercept. Exclude identifiers, subsequent encounters and any follow-up records. A future sensitivity analysis could replace the visit count with log(1 + visits) to reduce the influence of large counts.
+
+The next 600 rows provide validation and the last 600 provide the test comparison. The simulator generates independent people in random order. In a hospital replication, separate people across partitions and reserve a later discharge period to check performance under changing practice.
+
+Fit an unpenalized logistic model using 30 Newton updates. At each step calculate predicted probabilities, compute the residuals and solve the weighted linear system for the coefficient update. A small diagonal adjustment stabilizes the solve. A production implementation should check convergence explicitly.
+
+Both rankings captured 20 of 62 validation events. The tie gives no evidence of additional benefit at this capacity. Both rules were retained for a test comparison without adjusting the workload or adding variables. The model captured 17 of 51 test events, compared with 14 for prior admissions alone.
+
+A ROC curve traces sensitivity against the false positive rate as the score threshold moves. A precision–recall curve would show the yield at other workloads. The test mean prediction of 8.56% nearly matches the observed 8.50%, but aggregate agreement can conceal errors within risk groups.
+
+Before expanding the comparison, use grouped cross-validation on development data and a fresh external test set. Bootstrap patients in paired samples to quantify uncertainty in the difference between the two rankings.
+
+──────────────────────────────────────────
+
+WEEK 5  |  Week5_Evaluation.docx
+
+Keep this model in research use. At a budget of 90 reviews per 600 simulated discharges, logistic regression identified 17 early returns and prior admissions alone identified 14. The methods tied in validation. Three additional test events provide too little evidence to justify changing hospital procedures.
+
+The first two bars compare alternative review lists and may include the same people. The last bar shows the 34 events missed by the logistic model. Even a ranking that improves yield cannot safely determine eligibility for routine discharge support.
+
+Of the 90 records selected by the model, 73 had no recorded early return. Those reviews still consume staff time. At an assumed ten minutes each, the entire list requires 15 staff hours per batch. This estimates workload only. No intervention was simulated and no avoided admissions were measured.
+
+The model missed 21 younger and 13 older adults who returned. The observed recall gap is 18.5 percentage points. With only 28 and 23 events in these groups, the gap warrants investigation. It cannot establish discrimination or show how a local service would perform.
+
+The simulator builds the outcome from the same three variables used for prediction. This favors logistic regression and omits differences in care access, hospital coding and follow-up. The model’s test ROC AUC of 0.662 and small Brier improvement offer limited support even under those favorable assumptions.
+
+Authorize a data quality and feasibility review only. If the advantage disappears on local data, close the model proposal. If it persists, evaluate whether the added outreach improves outcomes before committing staff or claiming savings.
